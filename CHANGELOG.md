@@ -1,3 +1,8 @@
+## 1.0.3
+
+* Fixed SPM migration errors for iOS
+* Updated dependencies
+
 ## 1.0.2
 
 * moved from `flutter_pdfview` library to `pdfrx` library as the underlying Android native `AndroidPdfViewer` has problems with very large pdfs.
