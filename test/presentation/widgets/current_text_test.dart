@@ -6,8 +6,15 @@ import 'package:pdf_annotations/src/presentation/widgets/current_text.dart';
 void main() {
   group('CurrentText', () {
     late PluginState pluginState;
+    late bool onTapUpCalled;
+    late bool onFirstCharCalled;
+    late String? tappedOutsideText;
 
     setUp(() {
+      onTapUpCalled = false;
+      onFirstCharCalled = false;
+      tappedOutsideText = null;
+
       pluginState = PluginState(
         savedAnnotationsJsonSuffix: 'test.json',
         initialOffset: Offset.zero,
@@ -27,9 +34,9 @@ void main() {
               child: CurrentText(
                 textFieldController: TextEditingController(),
                 scale: 1.0,
-                onTapUp: (_) {},
-                onTapOutside: (_) {},
-                onFirstCharacterEntry: () {},
+                onTapUp: (_) => onTapUpCalled = true,
+                onTapOutside: (text) => tappedOutsideText = text,
+                onFirstCharacterEntry: () => onFirstCharCalled = true,
               ),
             ),
           ),
@@ -52,17 +59,12 @@ void main() {
 
       final gestureDetector = tester.widget<GestureDetector>(gestureDetectorFinder);
 
-      // Manually trigger the gesture callbacks to avoid gesture arena interference
-      // which was causing the offset delta not to be processed properly
-
       gestureDetector.onPanDown!(DragDownDetails());
       await tester.pump();
 
-      // Check the decoration changed (filled = true on pan down)
       final textField = tester.widget<TextField>(find.byType(TextField));
       expect(textField.decoration?.filled, isTrue);
 
-      // Drag
       gestureDetector.onPanUpdate!(
         DragUpdateDetails(globalPosition: const Offset(50, 50), delta: const Offset(50, 50)),
       );
@@ -70,11 +72,9 @@ void main() {
 
       expect(pluginState.textInsertionPointNotifier.value, const Offset(150, 150));
 
-      // End pan
       gestureDetector.onPanEnd!(DragEndDetails());
       await tester.pump();
 
-      // Check the decoration changed back
       final textFieldAfter = tester.widget<TextField>(find.byType(TextField));
       expect(textFieldAfter.decoration?.filled, isNull);
     });
@@ -106,37 +106,27 @@ void main() {
       expect(textFieldAfter.decoration?.filled, isNull);
     });
 
-    testWidgets('DoubleTap callback on background container is harmless', (tester) async {
+    testWidgets('first character entry triggers onFirstCharacterEntry callback', (tester) async {
       await pumpWidget(tester);
 
-      final gestureDetectorFinder = find
-          .descendant(
-            of: find.byType(Stack),
-            matching: find.byType(GestureDetector),
-          )
-          .first; // The background gesture detector
+      await tester.enterText(find.byType(TextField), 'H');
+      await tester.pump();
 
-      final gestureDetector = tester.widget<GestureDetector>(gestureDetectorFinder);
-      gestureDetector.onDoubleTap!();
-
-      expect(true, isTrue); // Just coverage
+      expect(onFirstCharCalled, isTrue);
     });
 
-    testWidgets('onPanStart is active when keyboard height > 0', (tester) async {
-      pluginState.keyboardHeightNotifier.value = 100.0;
+    testWidgets('tapping outside updates textFieldShowingNotifier and invokes callback', (tester) async {
       await pumpWidget(tester);
 
-      final gestureDetectorFinder = find
-          .descendant(
-            of: find.byType(Stack),
-            matching: find.byType(GestureDetector),
-          )
-          .first;
+      pluginState.textFieldShowingNotifier.value = true;
 
-      final gestureDetector = tester.widget<GestureDetector>(gestureDetectorFinder);
-      gestureDetector.onPanStart!(DragStartDetails());
+      // Tap on background container
+      await tester.tap(find.byType(Container).first);
+      await tester.pump(const Duration(milliseconds: 300));
 
-      expect(true, isTrue); // Just coverage
+      await tester.pump();
+
+      expect(onTapUpCalled, isTrue);
     });
   });
 }

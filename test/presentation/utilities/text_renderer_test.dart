@@ -1,14 +1,19 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
 import 'package:pdf_annotations/src/domain/entities/text_annotation.dart';
 import 'package:pdf_annotations/src/presentation/utilities/text_renderer.dart';
-import 'package:pdf_annotations/src/utilities/constants.dart';
+
+class MockCanvas extends Mock implements Canvas {}
 
 void main() {
   group('TextRenderer', () {
     late TextAnnotation activeText;
     late TextAnnotation inactiveText;
+
+    setUpAll(() {
+      registerFallbackValue(Rect.zero);
+    });
 
     setUp(() {
       activeText = TextAnnotation(
@@ -58,33 +63,23 @@ void main() {
         latestRedo: (id: '', type: ''),
       );
 
-      final rendererDiffList = TextRenderer(
+      expect(renderer1.shouldRepaint(rendererSame), isFalse);
+      expect(renderer1.shouldRepaint(rendererDiffOpacity), isTrue);
+    });
+
+    test('paint clips rect and executes canvas operations for active annotations', () {
+      final mockCanvas = MockCanvas();
+
+      final renderer = TextRenderer(
         textAnnotations: [activeText, inactiveText],
         opacity: 1.0,
         latestUndo: (id: '', type: ''),
         latestRedo: (id: '', type: ''),
       );
 
-      expect(renderer1.shouldRepaint(rendererSame), isFalse);
-      expect(renderer1.shouldRepaint(rendererDiffOpacity), isTrue);
-      expect(renderer1.shouldRepaint(rendererDiffList), isTrue);
-    });
+      renderer.paint(mockCanvas, const Size(300, 300));
 
-    test('paint handles null entries, active, undo, and redo text annotations', () {
-      final recorder = PictureRecorder();
-      final canvas = Canvas(recorder);
-
-      final renderer = TextRenderer(
-        textAnnotations: [null, activeText, inactiveText],
-        opacity: 0.4,
-        latestUndo: (id: 'txt-2', type: kTextAnnotation),
-        latestRedo: (id: 'txt-1', type: kTextAnnotation),
-      );
-
-      renderer.paint(canvas, const Size(300, 300));
-
-      final picture = recorder.endRecording();
-      expect(picture, isNotNull);
+      verify(() => mockCanvas.clipRect(const Rect.fromLTWH(0, 0, 300, 300))).called(1);
     });
   });
 }

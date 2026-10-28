@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pdf_annotations/src/domain/entities/line_annotation.dart';
 import 'package:pdf_annotations/src/domain/entities/text_annotation.dart';
@@ -7,6 +10,16 @@ import 'package:pdf_annotations/src/presentation/utilities/text_renderer.dart';
 import 'package:pdf_annotations/src/utilities/enums.dart';
 
 void main() {
+  setUpAll(() async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+
+    final fontLoader = FontLoader('WorkSans');
+    final fontFile = File('example/fonts/WorkSans-Regular.ttf');
+    final fontBytes = await fontFile.readAsBytes();
+    fontLoader.addFont(Future.value(ByteData.view(fontBytes.buffer)));
+    await fontLoader.load();
+  });
+
   group('Golden Rendering Tests', () {
     testWidgets('DrawingRenderer paints smooth high quality curved line', (WidgetTester tester) async {
       final lineAnnotation = LineAnnotation(
@@ -30,6 +43,7 @@ void main() {
                 width: 300,
                 height: 200,
                 child: CustomPaint(
+                  key: const Key('drawing_canvas'),
                   painter: DrawingRenderer(
                     lineAnnotations: [lineAnnotation],
                     annotationQuality: QualityValue.high,
@@ -42,18 +56,16 @@ void main() {
       );
 
       await tester.pumpAndSettle();
-      expect(
-        find.byWidgetPredicate(
-          (widget) => widget is CustomPaint && widget.painter is DrawingRenderer,
-        ),
-        findsOneWidget,
+      await expectLater(
+        find.byKey(const Key('drawing_canvas')),
+        matchesGoldenFile('goldens/drawing_renderer_curved_line.png'),
       );
     });
 
     testWidgets('TextRenderer paints text annotation accurately on canvas', (WidgetTester tester) async {
       final textAnnotation = TextAnnotation(
         'Golden Sample Text',
-        'Arial',
+        'WorkSans',
         16.0,
         20.0,
         const Offset(20, 40),
@@ -70,6 +82,7 @@ void main() {
                 width: 300,
                 height: 100,
                 child: CustomPaint(
+                  key: const Key('text_canvas'),
                   painter: TextRenderer(
                     textAnnotations: [textAnnotation],
                     opacity: 1.0,
@@ -84,11 +97,9 @@ void main() {
       );
 
       await tester.pumpAndSettle();
-      expect(
-        find.byWidgetPredicate(
-          (widget) => widget is CustomPaint && widget.painter is TextRenderer,
-        ),
-        findsOneWidget,
+      await expectLater(
+        find.byKey(const Key('text_canvas')),
+        matchesGoldenFile('goldens/text_renderer_accurate.png'),
       );
     });
   });

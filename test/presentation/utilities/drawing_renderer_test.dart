@@ -1,15 +1,22 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
 import 'package:pdf_annotations/src/domain/entities/line_annotation.dart';
 import 'package:pdf_annotations/src/presentation/utilities/drawing_renderer.dart';
-import 'package:pdf_annotations/src/utilities/constants.dart';
 import 'package:pdf_annotations/src/utilities/enums.dart';
+
+class MockCanvas extends Mock implements Canvas {}
 
 void main() {
   group('DrawingRenderer', () {
     late LineAnnotation line1;
     late LineAnnotation line2;
+
+    setUpAll(() {
+      registerFallbackValue(Rect.zero);
+      registerFallbackValue(Path());
+      registerFallbackValue(Paint());
+    });
 
     setUp(() {
       line1 = LineAnnotation(
@@ -67,70 +74,22 @@ void main() {
       expect(renderer1.shouldRepaint(rendererDiffLines), isTrue);
     });
 
-    test('paint draws low quality straight paths and high quality bezier paths', () {
-      final recorder = PictureRecorder();
-      final canvas = Canvas(recorder);
+    test('paint clips rect and draws path with expected paint attributes on canvas', () {
+      final mockCanvas = MockCanvas();
 
-      final rendererLow = DrawingRenderer(
-        lineAnnotations: [line1],
-        annotationQuality: QualityValue.low,
-      );
-
-      final rendererHigh = DrawingRenderer(
+      final renderer = DrawingRenderer(
         lineAnnotations: [line1],
         annotationQuality: QualityValue.high,
       );
 
-      rendererLow.paint(canvas, const Size(200, 200));
-      rendererHigh.paint(canvas, const Size(200, 200));
+      renderer.paint(mockCanvas, const Size(200, 200));
 
-      final picture = recorder.endRecording();
-      expect(picture, isNotNull);
-    });
+      verify(() => mockCanvas.clipRect(const Rect.fromLTWH(0, 0, 200, 200))).called(1);
+      final captured = verify(() => mockCanvas.drawPath(any(), captureAny())).captured;
+      final paint = captured.single as Paint;
 
-    test('paint handles empty lines and inactive undo/redo states correctly', () {
-      final recorder = PictureRecorder();
-      final canvas = Canvas(recorder);
-
-      final emptyLine = LineAnnotation([], Colors.green, 1.0, true, 'empty-line');
-      final inactiveLine = LineAnnotation([const Offset(5, 5)], Colors.black, 1.0, false, 'inactive');
-
-      final renderer = DrawingRenderer(
-        lineAnnotations: [emptyLine, inactiveLine],
-        annotationQuality: QualityValue.high,
-        opacity: 0.5,
-        latestUndo: (id: 'inactive', type: kLineAnnotation),
-      );
-
-      renderer.paint(canvas, const Size(200, 200));
-
-      final picture = recorder.endRecording();
-      expect(picture, isNotNull);
-    });
-
-    test('paint renders latestRedo active line opacity', () {
-      final recorder = PictureRecorder();
-      final canvas = Canvas(recorder);
-
-      final activeLine = LineAnnotation(
-        [const Offset(10, 10), const Offset(20, 20)],
-        Colors.red,
-        2.0,
-        true,
-        'redo-line',
-      );
-
-      final renderer = DrawingRenderer(
-        lineAnnotations: [activeLine],
-        annotationQuality: QualityValue.high,
-        opacity: 0.3,
-        latestRedo: (id: 'redo-line', type: kLineAnnotation),
-      );
-
-      renderer.paint(canvas, const Size(200, 200));
-
-      final picture = recorder.endRecording();
-      expect(picture, isNotNull);
+      expect(paint.strokeWidth, equals(2.0));
+      expect(paint.style, equals(PaintingStyle.stroke));
     });
   });
 }

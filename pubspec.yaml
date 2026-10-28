@@ -15,7 +15,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  pdfrx: ^2.9.0
+  pdfrx: ^2.10.1
   path: ^1.9.1
   path_provider: ^2.1.6
   native_device_orientation: ^2.1.3

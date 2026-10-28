@@ -1,28 +1,41 @@
-import 'package:flutter/gestures.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pdf_annotations/src/presentation/utilities/gesture_recognizers.dart';
 
 void main() {
   group('AllowMultipleGestureRecognizer', () {
-    test('forces coverage for addPointer and rejectGesture', () {
+    test('can be created and disposed cleanly', () {
       final recognizer = AllowMultipleGestureRecognizer();
-
-      // We pass a dummy PointerDownEvent just to cover the addPointer method.
-      // We wrap it in a try/catch because we know the framework's GestureArena
-      // will throw a LateInitializationError if we don't supply a full event sequence.
-      // We only care that the lines execute.
-      try {
-        recognizer.addPointer(const PointerDownEvent(pointer: 1));
-      } catch (_) {}
-
-      try {
-        recognizer.rejectGesture(1);
-      } catch (_) {}
-
+      expect(recognizer, isNotNull);
       recognizer.dispose();
+    });
 
-      // Just assert it ran
-      expect(true, isTrue);
+    testWidgets('triggers onStart when gesture starts and handles rejectGesture by accepting', (tester) async {
+      DragStartDetails? startDetails;
+
+      await tester.pumpWidget(
+        RawGestureDetector(
+          behavior: HitTestBehavior.opaque,
+          gestures: {
+            AllowMultipleGestureRecognizer: GestureRecognizerFactoryWithHandlers<AllowMultipleGestureRecognizer>(
+              () => AllowMultipleGestureRecognizer(),
+              (AllowMultipleGestureRecognizer instance) {
+                instance.onStart = (details) => startDetails = details;
+              },
+            ),
+          },
+          child: const SizedBox(width: 200, height: 200),
+        ),
+      );
+
+      final gesture = await tester.startGesture(const Offset(100, 100));
+      await tester.pump(const Duration(milliseconds: 600));
+      await gesture.moveBy(const Offset(50, 50));
+      await gesture.up();
+      await tester.pump();
+
+      expect(startDetails, isNotNull);
+      expect(startDetails!.globalPosition, equals(const Offset(100, 100)));
     });
   });
 }

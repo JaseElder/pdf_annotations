@@ -180,15 +180,19 @@ void main() {
 
       state.annotationColourNotifier.value = Colors.green;
       await tester.pumpAndSettle();
+      expect(state.annotationColourNotifier.value, equals(Colors.green));
 
       state.lineModeNotifier.value = LineMode.highlighter;
       await tester.pumpAndSettle();
+      expect(state.lineModeNotifier.value, equals(LineMode.highlighter));
 
       state.textInsertionPointNotifier.value = const Offset(10, 10);
       await tester.pumpAndSettle();
+      expect(state.textInsertionPointNotifier.value, equals(const Offset(10, 10)));
 
       state.currentLineAnnotationNotifier.addPoint(const Offset(1, 1));
       await tester.pumpAndSettle();
+      expect(state.currentLineAnnotationNotifier.value.line, contains(const Offset(1, 1)));
 
       expect(find.byType(DrawingOverlay), findsOneWidget);
     });
