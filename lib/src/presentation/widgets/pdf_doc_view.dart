@@ -70,6 +70,7 @@ class _PdfDocViewState extends State<PdfDocView> {
     margin: 0.0,
     scaleEnabled: false,
     annotationRenderingMode: .annotation,
+    onePassRenderingSizeThreshold: 14000,
     onViewerReady: (document, controller) {
       _handleViewCreated(controller);
       widget.onRender(document.pages.length);

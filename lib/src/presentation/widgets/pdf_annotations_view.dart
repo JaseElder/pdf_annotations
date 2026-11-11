@@ -3,7 +3,6 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:keyboard_height_plugin/keyboard_height_plugin.dart';
 import 'package:native_device_orientation/native_device_orientation.dart';
 import 'package:pdfrx/pdfrx.dart';
 import 'package:transparent_pointer/transparent_pointer.dart';
@@ -196,7 +195,8 @@ class PdfAnnotationsView extends StatefulWidget {
   State<PdfAnnotationsView> createState() => _PdfAnnotationsViewState();
 }
 
-class _PdfAnnotationsViewState extends State<PdfAnnotationsView> with SingleTickerProviderStateMixin {
+class _PdfAnnotationsViewState extends State<PdfAnnotationsView>
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   late final PluginState _pluginState;
   late PdfDocViewController _pdfDocViewController;
   late DrawingOverlayController _drawingOverlayController;
@@ -226,10 +226,7 @@ class _PdfAnnotationsViewState extends State<PdfAnnotationsView> with SingleTick
       duration: const Duration(milliseconds: kAnnotationsAnimationDuration),
       vsync: this,
     );
-
-    KeyboardHeightPlugin().onKeyboardHeightChanged(
-      (double height) => _pluginState.keyboardHeightNotifier.value = height,
-    );
+    WidgetsBinding.instance.addObserver(this);
 
     widget.pdfAnnotationsViewController.saveAnnotations = _saveAndAddAnnotations;
     widget.pdfAnnotationsViewController.registerFonts = _registerFonts;
@@ -262,6 +259,13 @@ class _PdfAnnotationsViewState extends State<PdfAnnotationsView> with SingleTick
   void didChangeDependencies() {
     super.didChangeDependencies();
     _devPixRatio = MediaQuery.devicePixelRatioOf(context);
+    _updateKeyboardHeight();
+  }
+
+  @override
+  void didChangeMetrics() {
+    super.didChangeMetrics();
+    _updateKeyboardHeight();
   }
 
   @override
@@ -339,6 +343,13 @@ class _PdfAnnotationsViewState extends State<PdfAnnotationsView> with SingleTick
         },
       ),
     );
+  }
+
+  void _updateKeyboardHeight() {
+    if (!mounted) return;
+    final view = View.of(context);
+    final keyboardHeight = view.viewInsets.bottom / view.devicePixelRatio;
+    _pluginState.keyboardHeightNotifier.value = keyboardHeight;
   }
 
   void _onViewCreated(PdfViewerController controller) {

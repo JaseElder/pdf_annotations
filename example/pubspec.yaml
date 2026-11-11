@@ -21,7 +21,7 @@ dependencies:
     path: ../
 
   path_provider: ^2.1.6
-  pdfrx: ^2.6.5
+  pdfrx: ^2.12.0
 
 dev_dependencies:
   integration_test:
