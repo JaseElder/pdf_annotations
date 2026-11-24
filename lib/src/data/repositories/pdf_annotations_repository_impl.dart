@@ -33,37 +33,35 @@ class PdfAnnotationsRepositoryImpl implements PdfAnnotationsRepository {
     required Offset viewportOffset,
     required double overlayScale,
   }) async {
-    final translationResults = [
-      lineAnnotations
-          .where((lineAnnotation) => lineAnnotation.isActive)
-          .map(
-            (lineAnnotation) => _addTranslatedDrawingAnnotation(
-              lineAnnotation,
-              annotationQuality,
-              viewportOffset,
-              overlayScale,
-              totalPdfLength,
-            ),
-          )
-          .toList(),
-      textAnnotations
-          .where((textAnnotation) => textAnnotation.isActive)
-          .map(
-            (textAnnotation) => _addTranslatedTextAnnotation(
-              textAnnotation,
-              fonts.firstWhere((font) => font.family == textAnnotation.fontFamily).fileName,
-              viewportOffset,
-              overlayScale,
-              totalPdfLength,
-            ),
-          )
-          .toList(),
-    ];
+    final drawingPaths = lineAnnotations
+        .where((lineAnnotation) => lineAnnotation.isActive)
+        .map(
+          (lineAnnotation) => _addTranslatedDrawingAnnotation(
+            lineAnnotation,
+            annotationQuality,
+            viewportOffset,
+            overlayScale,
+            totalPdfLength,
+          ),
+        )
+        .toList();
 
+    final textAnnotationsData = textAnnotations
+        .where((textAnnotation) => textAnnotation.isActive)
+        .map(
+          (textAnnotation) => _addTranslatedTextAnnotation(
+            textAnnotation,
+            fonts.firstWhere((font) => font.family == textAnnotation.fontFamily).fileName,
+            viewportOffset,
+            overlayScale,
+            totalPdfLength,
+          ),
+        )
+        .toList();
     final annotationData = AnnotationData(
       fileName: fileName,
-      drawingPaths: translationResults[0],
-      textAnnotations: translationResults[1],
+      drawingPaths: drawingPaths,
+      textAnnotations: textAnnotationsData,
       pdfPageWidth: pdfPageDims.dx,
       pdfPageHeight: pdfPageDims.dy,
     );
@@ -75,7 +73,7 @@ class PdfAnnotationsRepositoryImpl implements PdfAnnotationsRepository {
     }
   }
 
-  Map<String, Object> _addTranslatedDrawingAnnotation(
+  DrawingPathData _addTranslatedDrawingAnnotation(
     LineAnnotation annotation,
     QualityValue annotationQuality,
     Offset vpOffset,
@@ -93,11 +91,11 @@ class PdfAnnotationsRepositoryImpl implements PdfAnnotationsRepository {
           ],
         )
         .toList();
-    return {
-      'path': translatedPath,
-      'colour': _colorToList(annotation.colour),
-      'width': annotation.width * overlayToPdfScale,
-    };
+    return DrawingPathData(
+      path: translatedPath,
+      colour: _colorToList(annotation.colour),
+      width: annotation.width * overlayToPdfScale,
+    );
   }
 
   Path _createPathFromLine(List<Offset> line) {
@@ -126,16 +124,16 @@ class PdfAnnotationsRepositoryImpl implements PdfAnnotationsRepository {
     }
   }
 
-  List<int> _colorToList(Color color) {
+  List<double> _colorToList(Color color) {
     return [
-      (color.a * 255).toInt(),
-      (color.r * 255).toInt(),
-      (color.g * 255).toInt(),
-      (color.b * 255).toInt(),
+      (color.a * 255),
+      (color.r * 255),
+      (color.g * 255),
+      (color.b * 255),
     ];
   }
 
-  Map<String, Object> _addTranslatedTextAnnotation(
+  TextAnnotationData _addTranslatedTextAnnotation(
     TextAnnotation textAnnotation,
     String fontFileName,
     Offset vpOffset,
@@ -147,18 +145,13 @@ class PdfAnnotationsRepositoryImpl implements PdfAnnotationsRepository {
       totalPdfLength - (vpOffset.dy + textAnnotation.coordinate.dy * overlayToPdfScale),
     ];
 
-    return {
-      'text_string': textAnnotation.text,
-      'font_name': fontFileName,
-      'font_size': textAnnotation.pdfFontSize * overlayToPdfScale,
-      'coordinate': translatedCoordinate,
-      'colour': [
-        (textAnnotation.colour.a * 255).toInt(),
-        (textAnnotation.colour.r * 255).toInt(),
-        (textAnnotation.colour.g * 255).toInt(),
-        (textAnnotation.colour.b * 255).toInt(),
-      ],
-    };
+    return TextAnnotationData(
+      textString: textAnnotation.text,
+      fontName: fontFileName,
+      fontSize: textAnnotation.pdfFontSize * overlayToPdfScale,
+      coordinate: translatedCoordinate,
+      colour: _colorToList(textAnnotation.colour),
+    );
   }
 
   @override

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:pdfrx/pdfrx.dart';
 
 typedef ViewCreatedCallback = void Function(PdfViewerController controller);
@@ -67,7 +67,7 @@ class _PdfDocViewState extends State<PdfDocView> {
   int _pageIndex = 0;
 
   late final PdfViewerParams _pdfViewerParams = PdfViewerParams(
-    margin: 0.0,
+    layoutStrategy: SequentialPagesLayout(margin: 0, spacing: 0),
     scaleEnabled: false,
     annotationRenderingMode: .annotation,
     onePassRenderingSizeThreshold: 14000,

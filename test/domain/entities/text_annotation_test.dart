@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pdf_annotations/src/domain/entities/text_annotation.dart';
 
@@ -60,7 +60,7 @@ void main() {
         18.0,
         16.0,
         const Offset(25.0, 75.0),
-        const Color(0xFF87654321),
+        const Color(0xFF876543),
         true,
         'json-id-3',
       );
@@ -72,7 +72,7 @@ void main() {
       expect(json['pdf_font_size'], 18.0);
       expect(json['rendered_font_size'], 16.0);
       expect(json['coordinate'], [25.0, 75.0]);
-      expect(json['colour'], const Color(0xFF87654321).toARGB32());
+      expect(json['colour'], const Color(0xFF876543).toARGB32());
       expect(json['is_active'], isTrue);
 
       final deserialized = TextAnnotation.fromJson(json);

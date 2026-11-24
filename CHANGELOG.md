@@ -1,3 +1,9 @@
+## 1.0.4
+
+* Migrated to material_ui
+* Made pigeons type safe
+* Updated Gradle
+
 ## 1.0.3
 
 * Fixed SPM migration errors for iOS

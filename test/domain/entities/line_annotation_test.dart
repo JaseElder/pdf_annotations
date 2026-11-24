@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pdf_annotations/src/domain/entities/line_annotation.dart';
 
@@ -44,7 +44,7 @@ void main() {
     test('toJson and fromJson cycle correctly', () {
       final annotation = LineAnnotation(
         [const Offset(15.5, 20.0), const Offset(30.0, 40.5)],
-        const Color(0xFF12345678),
+        const Color(0xFF123456),
         3.5,
         true,
         'line-json-1',
@@ -56,7 +56,7 @@ void main() {
         [15.5, 20.0],
         [30.0, 40.5],
       ]);
-      expect(json['colour'], const Color(0xFF12345678).toARGB32());
+      expect(json['colour'], const Color(0xFF123456).toARGB32());
       expect(json['width'], 3.5);
       expect(json['is_active'], isTrue);
 

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pdf_annotations/src/data/models/plugin_state.dart';
 import 'package:pdf_annotations/src/presentation/widgets/current_text.dart';
@@ -13,7 +13,7 @@ void main() {
     setUp(() {
       onTapUpCalled = false;
       onFirstCharCalled = false;
-      tappedOutsideText = null;
+      tappedOutsideText = '';
 
       pluginState = PluginState(
         savedAnnotationsJsonSuffix: 'test.json',
@@ -127,6 +127,7 @@ void main() {
       await tester.pump();
 
       expect(onTapUpCalled, isTrue);
+      expect(tappedOutsideText, equals(''));
     });
   });
 }

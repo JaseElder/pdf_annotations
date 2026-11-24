@@ -37,17 +37,20 @@ import kotlin.math.min
 class PdfAnnotationsPlugin : FlutterPlugin {
 
     private lateinit var context: Context
+    private var api: PdfAnnotationsImplementation? = null
 
     override fun onAttachedToEngine(flutterPluginBinding: FlutterPlugin.FlutterPluginBinding) {
         context = flutterPluginBinding.applicationContext
-        val api = PdfAnnotationsImplementation(context)
-        PdfAnnotationsApi.setUp(flutterPluginBinding.binaryMessenger, api)
+        val apiImpl = PdfAnnotationsImplementation(context)
+        api = apiImpl
+        PdfAnnotationsApi.setUp(flutterPluginBinding.binaryMessenger, apiImpl)
         PDFBoxResourceLoader.init(context)
     }
 
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
-
+        PdfAnnotationsApi.setUp(binding.binaryMessenger, null)
+        api = null
     }
 }
 
@@ -100,8 +103,8 @@ private class PdfAnnotationsImplementation(context: Context) : PdfAnnotationsApi
 
     override fun addAnnotations(annotationData: AnnotationData): Boolean {
         val fileName: String = annotationData.fileName
-        val drawingPaths: List<Map<String, Any>>? = annotationData.drawingPaths
-        val textAnnotations: List<Map<String, Any>>? = annotationData.textAnnotations
+        val drawingPaths: List<DrawingPathData>? = annotationData.drawingPaths
+        val textAnnotations: List<TextAnnotationData>? = annotationData.textAnnotations
         val pdfPageWidth: Float = annotationData.pdfPageWidth.toFloat()
         val pdfPageHeight: Float = annotationData.pdfPageHeight.toFloat()
 
@@ -119,9 +122,10 @@ private class PdfAnnotationsImplementation(context: Context) : PdfAnnotationsApi
     }
 
     private fun addAnnotationsToPdfBox(
-        pdfFilePath: String, drawingPaths: List<Map<String, Any>>?,
-        textAnnotations: List<Map<String, Any>>?,
-        flutterPdfPageWidth: Float, flutterPdfPageHeight: Float
+        pdfFilePath: String, drawingPaths: List<DrawingPathData>?,
+        textAnnotations: List<TextAnnotationData>?,
+        flutterPdfPageWidth: Float,
+        flutterPdfPageHeight: Float,
     ): Boolean {
         val document: PDDocument = openPdf(pdfFilePath)
         val noOfPages = document.numberOfPages
@@ -178,33 +182,20 @@ private class PdfAnnotationsImplementation(context: Context) : PdfAnnotationsApi
         pdf.close()
     }
 
-    @Suppress("UNCHECKED_CAST")
     private fun addDrawingAnnotations(
         pageAnnotations: MutableList<PDAnnotation>,
-        drawingPaths: List<Map<String, Any>>,
+        drawingPaths: List<DrawingPathData>,
         scalingX: Float,
         scalingY: Float,
         pageHeightOffset: Float,
         pdfBoxPageHeight: Float
     ) {
         for (drawnPath in drawingPaths) {
-            val path: List<List<Double>> =
-                drawnPath.getOrDefault(
-                    "path",
-                    getDefaultPath()
-                ) as List<List<Double>>
+            val path: List<List<Double>> = drawnPath.path
             val pathAsPoints =
                 convertListToPointListInPageSpace(path, pageHeightOffset, scalingX, scalingY)
-            val colour: List<Double> = drawnPath.getOrDefault(
-                "colour",
-                DEFAULT_COLOR
-            ) as List<Double>
-            val width = (Objects.requireNonNull(
-                drawnPath.getOrDefault(
-                    "width",
-                    0.0
-                )
-            ) as Double).toFloat() * scalingX
+            val colour: List<Double> = drawnPath.colour
+            val width = drawnPath.width.toFloat() * scalingX
 
             val pdFreehand: PDAnnotationMarkup? =
                 addDrawingAnnotation(pathAsPoints, colour, width, pdfBoxPageHeight)
@@ -216,17 +207,19 @@ private class PdfAnnotationsImplementation(context: Context) : PdfAnnotationsApi
 
     @Suppress("UNCHECKED_CAST")
     private fun addTextAnnotations(
-        pageAnnotations: MutableList<PDAnnotation>, textAnnotations: List<Map<String, Any>>,
-        scalingX: Float, scalingY: Float, pageHeightOffset: Float, pdfBoxPageHeight: Float,
-        document: PDDocument, fontCodeMap: MutableMap<String?, String?>
+        pageAnnotations: MutableList<PDAnnotation>,
+        textAnnotations: List<TextAnnotationData>,
+        scalingX: Float,
+        scalingY: Float,
+        pageHeightOffset: Float,
+        pdfBoxPageHeight: Float,
+        document: PDDocument,
+        fontCodeMap: MutableMap<String?, String?>
     ) {
         for (textAnnotation in textAnnotations) {
-            val textString = textAnnotation["text_string"] as String
-            val fontName = textAnnotation["font_name"] as String
-            val fontSize = textAnnotation.getOrDefault(
-                "font_size",
-                DEFAULT_FONT_SIZE
-            ) as Double
+            val textString = textAnnotation.textString
+            val fontName = textAnnotation.fontName
+            val fontSize = textAnnotation.fontSize
             val scaledFontSize = fontSize.toFloat() * scalingY
             val measurements: AnnotationMeasurements =
                 assetManager.let {
@@ -240,12 +233,7 @@ private class PdfAnnotationsImplementation(context: Context) : PdfAnnotationsApi
             val annotationWidth: Float = measurements.annotationWidth
             val annotationHeight: Float = measurements.annotationHeight
             val descentHeight: Float = measurements.descentHeight
-            val coord = Objects.requireNonNull(
-                textAnnotation.getOrDefault(
-                    "coordinate",
-                    mutableListOf(0.0, 0.0)
-                )
-            ) as List<Double>
+            val coord = textAnnotation.coordinate
             val coordAsScaledPoint: PointF = convertCoordToPointInPageSpace(
                 coord,
                 pageHeightOffset,
@@ -255,10 +243,7 @@ private class PdfAnnotationsImplementation(context: Context) : PdfAnnotationsApi
                 descentHeight
             )
             if (coordAsScaledPoint.y <= pdfBoxPageHeight + annotationHeight) {
-                val colourList = textAnnotation.getOrDefault(
-                    "colour",
-                    DEFAULT_COLOR
-                ) as List<Double>
+                val colourList = textAnnotation.colour
                 val annotationSize = SizeF(annotationWidth, annotationHeight)
                 var fontCode = fontCodeMap[fontName]
                 if (fontCode == null) {
@@ -387,12 +372,6 @@ private class PdfAnnotationsImplementation(context: Context) : PdfAnnotationsApi
         return points
     }
 
-    private fun getDefaultPath(): List<List<Double>> {
-        val path = ArrayList<ArrayList<Double>>()
-        path.add(arrayListOf(0.0, 0.0))
-        return path
-    }
-
     private fun addDrawingAnnotation(
         coordinates: List<PointF>, colourList: List<Double>,
         width: Float, pdfPageHeight: Float
@@ -507,10 +486,7 @@ private class PdfAnnotationsImplementation(context: Context) : PdfAnnotationsApi
 
     companion object {
         private const val ANNOTATION_PADDING: Int = 6
-        private val DEFAULT_COLOR: List<Double> = mutableListOf(1.0, 0.0, 0.0, 0.0)
-        private const val DEFAULT_FONT_SIZE: Double = 12.0
         const val INITIAL_MIN_VALUE = Float.MAX_VALUE
         const val INITIAL_MAX_VALUE = Float.MIN_VALUE
-        const val TAG = "PdfAnnotationsPlugin"
     }
 }

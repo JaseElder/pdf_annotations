@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:path_provider/path_provider.dart';
 import 'package:pdf_annotations/pdf_annotations.dart';
@@ -97,7 +97,7 @@ class _MyAppState extends State<MyApp> {
                 _pdfPath,
                 key: UniqueKey(),
                 params: PdfViewerParams(
-                  margin: 0.0,
+                  layoutStrategy: SequentialPagesLayout(margin: 0, spacing: 0),
                   onViewerReady: (document, controller) => _handleViewCreated(controller),
                 ),
               ),

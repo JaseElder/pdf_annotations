@@ -25,7 +25,7 @@ Add `pdf_annotations` to your `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  pdf_annotations: ^1.0.3
+  pdf_annotations: ^1.0.4
 ```
 
 ## Usage
